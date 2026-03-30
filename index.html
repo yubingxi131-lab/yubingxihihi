@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Yu Bingxi | Deep Ocean Journey</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Montserrat:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script>
+
+    <style>
+        :root {
+            /* 梦幻淡紫海洋主题背景 */
+            --bg-ocean: radial-gradient(circle at 50% 30%, #E6D8F5 0%, #BBA5EA 40%, #8E7CC3 100%);          
+            --accent-purple: #FF6BFF;    
+            --text-main: #FFFFFF;        
+            --text-muted: #E8E0F8; /* 提升易读性：调亮辅助文字颜色 */       
+            --glass-bg: rgba(15, 5, 35, 0.75); /* 提升易读性：加深玻璃背景，提高对比度 */
+            --glass-border: rgba(255, 255, 255, 0.2); 
+            --shadow-soft: 0 10px 40px rgba(10, 0, 30, 0.5);
+            --shadow-hover: 0 20px 58px rgba(255, 107, 255, 0.4); 
+            
+            --font-art: 'Cinzel Decorative', serif; 
+            --font-modern: 'Montserrat', sans-serif; 
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: var(--font-modern);
+            background: var(--bg-ocean);
+            background-attachment: fixed;
+            color: var(--text-main);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+            cursor: none;
+        }
+        
+        a, button, .nav-item, .portrait-card, .scattered-img, .close-btn, .a4-close-btn { cursor: none !important; }
+
+        /* === 零延迟自定义小鱼光标 (PC端) === */
+        #custom-cursor {
+            position: fixed; top: 0; left: 0; width: 30px; height: 30px;
+            pointer-events: none; z-index: 100000; will-change: transform;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23FFFFFF" filter="drop-shadow(0 0 8px rgba(255,107,255,0.9))"><path d="M21.5 11.14c-1.39-.7-3.76-1.55-5.59-1.92-1.34-3.26-3.8-5.22-6.41-5.22-2.18 0-3.9 1.4-4.88 3.53C3.06 8.08 1.5 9.17 1.5 10.5c0 1.13.92 2.1 2.5 2.87-1.58.77-2.5 1.74-2.5 2.87 0 1.33 1.56 2.42 3.12 2.97.98 2.13 2.7 3.53 4.88 3.53 2.61 0 5.07-1.96 6.41-5.22 1.83-.37 4.2-1.22 5.59-1.92.93-.47 1.5-.9 1.5-1.46s-.57-.99-1.5-1.46zm-10.5 7.6c-1.5 0-2.85-1.1-3.6-2.85 2.05.35 4.38.35 6.43 0-.75 1.75-2.1 2.85-3.6 2.85z"/></svg>');
+            background-size: contain; background-repeat: no-repeat;
+        }
+
+        /* === 纯净的前置引导页 (深海宝石视效 - 无文字版 - 高清背景) === */
+        #intro-screen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle at center, rgba(15, 5, 30, 0.2) 0%, rgba(10, 0, 20, 0.6) 80%);
+            z-index: 99999; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: opacity 1.8s cubic-bezier(0.45, 0, 0.55, 1); 
+        }
+        
+        /* 像藏在深海里的发光宝石按钮 */
+        .gem-btn {
+            position: relative;
+            padding: 1.5rem 4rem; font-family: var(--font-modern); font-size: 1.2rem; font-weight: 800;
+            color: #fff; text-transform: uppercase; letter-spacing: 3px;
+            border-radius: 50px; border: 2px solid rgba(255, 255, 255, 0.8);
+            background: radial-gradient(circle at 30% 30%, rgba(255, 200, 255, 0.9) 0%, rgba(180, 100, 255, 0.6) 50%, rgba(100, 30, 180, 0.8) 100%);
+            box-shadow: 0 0 60px rgba(200, 100, 255, 0.8), inset 0 0 30px rgba(255, 255, 255, 0.7); 
+            animation: breatheGem 3s infinite alternate ease-in-out; 
+            transition: 0.5s; overflow: hidden; z-index: 10;
+        }
+        .gem-btn::after {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.7) 50%, transparent 60%);
+            transform: rotate(45deg); animation: gemShine 5s infinite linear; pointer-events: none;
+        }
+        .gem-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 100px rgba(255, 107, 255, 1), inset 0 0 50px rgba(255, 255, 255, 1);
+        }
+        @keyframes breatheGem {
+            0% { transform: scale(1); box-shadow: 0 0 50px rgba(200, 100, 255, 0.6), inset 0 0 20px rgba(255, 255, 255, 0.5); }
+            100% { transform: scale(1.05); box-shadow: 0 0 90px rgba(255, 107, 255, 1), inset 0 0 40px rgba(255, 255, 255, 0.9); }
+        }
+        @keyframes gemShine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        /* === 海洋生物与粒子特效容器 === */
+        #ocean-canvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+
+        /* === 主内容区包裹层 === */
+        #main-wrapper { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 2s ease-in-out; }
+        #main-wrapper.active { opacity: 1; visibility: visible; pointer-events: auto; }
+        .content-layer { position: relative; z-index: 10; pointer-events: none; }
+        .content-layer > * { pointer-events: auto; }
+
+        /* === 导航 === */
+        nav { position: fixed; top: 3rem; left: 3rem; display: flex; flex-direction: column; gap: 1.5rem; z-index: 100; }
+        .brand { font-family: var(--font-modern); font-weight: 800; color: #fff; font-size: 1.6rem; margin-bottom: 1rem; letter-spacing: 2px; text-shadow: 0 0 10px rgba(0,0,0,0.5);}
+        .nav-item { font-family: var(--font-modern); font-weight: 600; font-size: 1rem; color: rgba(255,255,255,0.85); transition: all 0.3s ease; transform-origin: left center; letter-spacing: 2px; text-transform: uppercase; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+        .nav-item:hover { color: #fff; transform: scale(1.2); text-shadow: 0 0 18px var(--accent-purple); }
+
+        .lang-toggle { position: fixed; top: 3rem; right: 3rem; z-index: 100; padding: 0.6rem 1.5rem; background: var(--glass-bg); border: 1px solid var(--glass-border); color: #fff; font-family: var(--font-modern); font-size: 0.85rem; font-weight: 600; letter-spacing: 1px; transition: all 0.3s ease; backdrop-filter: blur(10px); border-radius: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .lang-toggle:hover { background: rgba(255, 107, 255, 0.4); border-color: var(--accent-purple); box-shadow: 0 0 18px rgba(255, 107, 255, 0.6); }
+
+        /* === 首屏 Hero === */
+        .hero { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; position: relative; }
+        .hero-title-wrapper { z-index: 5; }
+        .hero h1 { font-family: var(--font-art); font-size: 8rem; font-weight: 700; letter-spacing: 6px; line-height: 1.1; transition: 0.4s; color: #fff; text-shadow: 0 10px 40px rgba(20, 5, 40, 0.6); }
+        .hero h1:hover { color: #fff; text-shadow: 0 0 28px rgba(255, 107, 255, 0.8), 0 0 58px rgba(255, 107, 255, 0.6); }
+
+        .highlight-num { color: var(--accent-purple); font-size: 1.15em; font-weight: 900; display: inline-block; padding: 0 2px; text-shadow: 0 0 8px rgba(255, 107, 255, 0.6); }
+
+        /* 散落的图 */
+        .scattered-img { position: absolute; max-height: 160px; width: auto; max-width: 220px; border-radius: 8px; box-shadow: 0 15px 40px rgba(30,10,60,0.5); object-fit: contain; transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.3s ease, filter 0.3s ease; z-index: 2; opacity: 0.4; transform: rotate(var(--r)); animation: floatImg 6s ease-in-out infinite alternate; border: 1px solid rgba(255,255,255,0.2); }
+        .scattered-img:nth-child(even) { animation-duration: 7s; animation-direction: alternate-reverse; }
+        @keyframes floatImg { 0% { transform: translateY(0px) rotate(var(--r)); } 100% { transform: translateY(-20px) rotate(calc(var(--r) + 5deg)); } }
+        .scattered-img:hover { transform: scale(1.4) translateY(-5px) rotate(0deg) !important; z-index: 20; box-shadow: var(--shadow-hover); opacity: 1; animation-play-state: paused; }
+        .scattered-img.zoomed { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(3.5) !important; z-index: 9999; box-shadow: 0 50px 100px rgba(0,0,0,0.6); animation: none; }
+        .scattered-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(20,5,30,0.85); backdrop-filter: blur(15px); z-index: 9998; opacity: 0; pointer-events: none; transition: 0.4s; }
+        .scattered-overlay.active { opacity: 1; pointer-events: auto; }
+
+        /* === 全局版块布局 === */
+        section { padding: 8rem 0 8rem 0; margin: 0 auto; position: relative; }
+        .section-header { padding-left: 18rem; margin-bottom: 4rem; }
+        .section-title { font-family: var(--font-modern); font-size: 3.5rem; color: #fff; font-weight: 800; display: inline-block; transition: 0.4s; text-transform: uppercase; text-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+        .section-title:hover { color: var(--accent-purple); transform: translateX(20px); text-shadow: 0 0 28px rgba(255, 107, 255, 0.6);}
+
+        .marquee-container, .timeline-container { width: 100vw; overflow-x: auto; white-space: nowrap; position: relative; padding: 2rem 0; -ms-overflow-style: none; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .marquee-container::-webkit-scrollbar, .timeline-container::-webkit-scrollbar { display: none; }
+        .marquee-track { display: inline-flex; gap: 3rem; padding-left: 3rem; padding-right: 3rem; width: max-content; }
+        #skills .marquee-track { gap: 3.3rem; }
+
+        .portrait-card { width: 340px; height: 480px; white-space: normal; background: var(--glass-bg); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); border: 1px solid var(--glass-border); border-radius: 16px; padding: 3rem 2.5rem; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: var(--shadow-soft); user-select: none; position: relative; overflow: hidden; cursor: pointer; }
+        .portrait-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 100%); pointer-events: none; }
+        /* 提升易读性：悬浮时背景变得更深以凸显纯白文字 */
+        .portrait-card:hover { transform: translateY(-10px) rotate(2deg); border-color: var(--accent-purple); background: rgba(25, 5, 40, 0.95); box-shadow: var(--shadow-hover); }
+        .portrait-card h3 { font-family: var(--font-modern); font-size: 2rem; line-height: 1.3; color: #fff; font-weight: 800; transition: 0.4s; text-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+        .portrait-card:hover h3 { color: var(--accent-purple); text-shadow: none; }
+        .portrait-card p { color: #FFFFFF; font-weight: 400; line-height: 1.8; font-size: 1.05rem; max-height: 0; opacity: 0; transition: all 0.5s ease; margin-top: 0; overflow: hidden; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+        .portrait-card:hover p { max-height: 200px; opacity: 0.95; margin-top: 1.5rem; }
+        .card-arrow { font-family: var(--font-modern); color: rgba(255,255,255,0.8); font-weight: 600; font-size: 0.85rem; letter-spacing: 2px; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 1.5rem; transition: 0.4s; }
+        .portrait-card:hover .card-arrow { color: var(--accent-purple); border-color: var(--accent-purple); letter-spacing: 4px;}
+
+        /* A4 大图弹窗 (完全修复移动端无法关闭的问题) */
+        .a4-preview-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(15, 5, 25, 0.9); backdrop-filter: blur(20px);
+            z-index: 10001; opacity: 0; visibility: hidden; display: flex; justify-content: center; align-items: center;
+            transition: all 0.4s ease;
+        }
+        .a4-preview-overlay.active { opacity: 1; visibility: visible; }
+        .a4-content { position: relative; transform: scale(0.9); transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: flex; justify-content: center; align-items: center;}
+        .a4-preview-overlay.active .a4-content { transform: scale(1); }
+        .a4-content img { max-height: 85vh; max-width: 90vw; display: block; border-radius: 8px; border: 2px solid var(--accent-purple); box-shadow: 0 40px 100px rgba(15,0,30,0.9); }
+        .a4-close-btn { position: absolute; top: -3rem; right: -3rem; font-size: 3rem; color: #fff; cursor: pointer; transition: 0.4s; z-index: 100;}
+        .a4-close-btn:hover { color: var(--accent-purple); transform: rotate(90deg); }
+
+        .timeline-track { gap: 8rem !important; align-items: center; }
+        .timeline-item { min-width: 400px; text-align: center; transition: all 0.5s; white-space: normal; position: relative; user-select: none;}
+        .timeline-item:nth-child(odd) { transform: translateY(-120px); }
+        .timeline-item:nth-child(even) { transform: translateY(120px); }
+        .timeline-item .date { font-family: var(--font-modern); color: #fff; font-weight: 800; margin-bottom: 1.5rem; font-size: 1.2rem; transition: 0.4s ease; text-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        .timeline-item .role { font-family: var(--font-modern); font-weight: 600; font-size: 1.5rem; letter-spacing: 1px; background: var(--glass-bg); padding: 1rem 2rem; border-radius: 50px; border: 1px solid var(--glass-border); transition: 0.4s; position: relative; display: inline-block; z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,0.3); backdrop-filter: blur(15px); text-shadow: 0 2px 4px rgba(0,0,0,0.4); }
+        .timeline-item:hover .date { color: var(--accent-purple); text-shadow: 0 0 15px rgba(255, 107, 255, 0.8); }
+        .timeline-item:hover .role { transform: scale(1.1); color: var(--accent-purple); border-color: var(--accent-purple); text-shadow: 0 0 10px rgba(255,107,255,0.4); box-shadow: 0 10px 40px rgba(255,107,255,0.3); background: rgba(25, 5, 40, 0.95); }
+        .timeline-item .pop-img { position: absolute; top: 50%; left: 50%; height: 140px; width: auto; max-width: 220px; border-radius: 8px; border: 2px solid rgba(255,255,255,0.3); box-shadow: 0 20px 50px rgba(10,0,30,0.7); transform: translate(-50%, -50%) scale(0); opacity: 0; transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 1; pointer-events: none; object-fit: contain; }
+        .timeline-item:hover .img-left { opacity: 1; transform: translate(-130%, -50%) scale(1) rotate(-10deg); }
+        .timeline-item:hover .img-right { opacity: 1; transform: translate(30%, -50%) scale(1) rotate(10deg); }
+        .timeline-item:hover .img-single { opacity: 1; transform: translate(-50%, -130%) scale(1) rotate(0deg); z-index: 2;}
+
+        .footer-card-container { display: flex; justify-content: center; padding: 6rem 0; }
+        .footer-card { background: var(--glass-bg); backdrop-filter: blur(25px); border: 1px solid var(--glass-border); padding: 4rem 6rem; text-align: center; transition: all 0.3s; position: relative; z-index: 10; border-radius: 16px; box-shadow: var(--shadow-soft); }
+        .footer-card h2 { font-family: var(--font-art); font-size: 2.5rem; font-weight: 700; margin-bottom: 1.5rem; color: #fff; text-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+        .footer-card p { font-family: var(--font-modern); font-size: 1.1rem; color: var(--text-muted); letter-spacing: 2px; font-weight: 600;}
+        .footer-card:hover { border-color: var(--accent-purple); box-shadow: var(--shadow-hover); background: rgba(30,10,45, 0.95); transform: scale(1.05); }
+
+        #falling-text-container { width: 100vw; height: 60vh; min-height: 400px; position: relative; overflow: hidden; background: transparent; pointer-events: none; margin-top: 0; border-top: 1px solid rgba(255,255,255,0.1); }
+        .falling-word { display: inline-block; white-space: nowrap; position: absolute; left: 0; top: 0; z-index: 100; font-family: var(--font-modern); font-size: 1.3rem; font-weight: 700; color: #fff; padding: 1rem 2.2rem; background: rgba(15, 5, 30, 0.85); backdrop-filter: blur(10px); border-radius: 8px; box-shadow: 0 10px 30px rgba(10,0,30,0.6); border: 1px solid rgba(255, 107, 255, 0.4); letter-spacing: 2px; user-select: none; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+        .falling-word.active-fall { opacity: 1 !important; }
+
+        /* === 弹窗 Modals === */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 5, 25, 0.9); backdrop-filter: blur(25px); z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.5s ease; display: flex; justify-content: center; align-items: center; }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-content { background: #160A24; border-radius: 16px; width: 90%; max-width: 1100px; max-height: 85vh; overflow-y: auto; padding: 5rem; box-shadow: 0 50px 150px rgba(0,0,0,0.9); transform: translateY(40px) scale(0.95); transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); border: 1px solid var(--accent-purple); scrollbar-width: thin; scrollbar-color: var(--accent-purple) transparent; }
+        .modal-content::-webkit-scrollbar { width: 6px; }
+        .modal-content::-webkit-scrollbar-thumb { background: var(--accent-purple); border-radius: 10px; }
+        .modal-overlay.active .modal-content { transform: translateY(0) scale(1); }
+        .close-btn { position: absolute; top: 2.5rem; right: 3rem; font-size: 3rem; color: #fff; font-weight: 300; transition: 0.4s; z-index: 100; cursor: pointer;}
+        .close-btn:hover { color: var(--accent-purple); transform: rotate(90deg); }
+        .modal-content h2 { font-family: var(--font-modern); color: #fff; margin-bottom: 2rem; font-size: 3.5rem; font-weight: 800; line-height: 1.1;}
+        .modal-content h3 { color: var(--accent-purple); margin-top: 4rem; margin-bottom: 1.5rem; font-size: 1.5rem; font-weight: 700;}
+        
+        /* 提升易读性：弹窗正文调亮并适度增大 */
+        .modal-content p { margin-bottom: 1.5rem; line-height: 2; color: #F0E6FF; font-size: 1.05rem; font-weight: 400;}
+        
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 2rem; margin-bottom: 3rem; font-size: 0.95rem; }
+        .data-table th, .data-table td { border: 1px solid rgba(255,255,255,0.15); padding: 1.5rem; text-align: left; vertical-align: top; color: #F0E6FF;}
+        .data-table th { background: rgba(255, 107, 255, 0.15); color: #fff; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;}
+        
+        .iphone-scroll { display: flex; gap: 2rem; overflow-x: auto; margin-bottom: 4rem; padding-bottom: 1.5rem;}
+        .iphone-mockup { width: 220px; height: 440px; background-color: #111; border: 2px solid #555; border-radius: 20px; flex-shrink: 0; background-size: cover; background-position: center;}
+        
+        .project-photo { height: 440px; width: auto; max-width: 100%; object-fit: contain; border-radius: 12px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
+        
+        .glow-oval-tag { display: block; text-align: center; padding: 2rem 4rem; margin: 2.5rem auto; border-radius: 150px; background: rgba(255,255,255,0.05); color: #fff; font-weight: 500; border: 1px solid rgba(255,255,255,0.2); transition: 0.5s; max-width: 90%; font-size: 1.1rem; line-height: 1.8; letter-spacing: 1px; }
+        .glow-oval-tag:hover { box-shadow: 0 0 48px rgba(255, 107, 255, 0.4); transform: scale(1.03); background: rgba(255, 107, 255, 0.15); border-color: var(--accent-purple); color: white; }
+
+        .aesthetic-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15,5,25,0.95); backdrop-filter: blur(25px); z-index: 10000; opacity: 0; pointer-events: none; transition: 0.6s ease; display: flex; justify-content: center; align-items: center; }
+        .aesthetic-overlay.active { opacity: 1; pointer-events: auto; }
+        .a-photo { position: absolute; width: 240px; height: 340px; object-fit: cover; border-radius: 8px; box-shadow: 0 30px 60px rgba(0,0,0,0.9); transition: 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform: translate(0, 0) scale(0) rotate(0deg); opacity: 0; border: 2px solid rgba(255,255,255,0.2); }
+        .aesthetic-overlay.active .a-photo:nth-child(1) { transform: translate(-350px, -180px) scale(1) rotate(-18deg); opacity: 1; }
+        .aesthetic-overlay.active .a-photo:nth-child(2) { transform: translate(350px, -200px) scale(1) rotate(12deg); opacity: 1; }
+        .aesthetic-overlay.active .a-photo:nth-child(3) { transform: translate(-250px, 220px) scale(1) rotate(15deg); opacity: 1; }
+        .aesthetic-overlay.active .a-photo:nth-child(4) { transform: translate(320px, 180px) scale(1) rotate(-10deg); opacity: 1; }
+        .aesthetic-overlay.active .a-photo:nth-child(5) { transform: translate(0px, 0px) scale(1.2) rotate(0deg); opacity: 1; z-index: 5; box-shadow: 0 0 58px rgba(255, 107, 255, 0.6); border-color: var(--accent-purple);}
+
+        /* ================= 移动端全面适配 ================= */
+        @media (max-width: 768px) {
+            body { cursor: auto; }
+            a, button, .nav-item, .portrait-card, .scattered-img, .close-btn, .a4-close-btn { cursor: pointer !important; }
+            #custom-cursor { display: none !important; }
+
+            .gem-btn { padding: 1.2rem 3rem; font-size: 1rem; }
+
+            nav {
+                top: auto; bottom: 0; left: 0; right: 0; width: 100vw;
+                flex-direction: row; justify-content: space-evenly; align-items: center;
+                background: rgba(15, 5, 30, 0.95); border-top: 1px solid rgba(255,255,255,0.1);
+                padding: 1rem 0; gap: 0; z-index: 1000;
+                backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            }
+            .brand { display: none; }
+            .nav-item { font-size: 0.85rem; padding: 0.5rem; letter-spacing: 1px; }
+            .lang-toggle { top: 1rem; right: 1rem; padding: 0.4rem 1rem; font-size: 0.75rem; }
+
+            .hero h1 { font-size: 3.5rem; letter-spacing: 2px; }
+            .scattered-img { max-width: 120px; }
+            .scattered-img.zoomed { transform: translate(-50%, -50%) scale(2.2) !important; }
+
+            .section-header { padding-left: 0; text-align: center; margin-bottom: 2.5rem; }
+            .section-title { font-size: 2.2rem; }
+
+            .marquee-track { gap: 1.5rem; padding-left: 1.5rem; padding-right: 1.5rem; }
+            #skills .marquee-track { gap: 1.5rem; }
+            .portrait-card { width: 280px; height: 420px; padding: 2rem 1.5rem; }
+            .portrait-card h3 { font-size: 1.6rem; }
+            .portrait-card p { opacity: 0.95; max-height: 120px; font-size: 1rem; margin-top: 1rem; }
+
+            .timeline-track { gap: 3rem !important; }
+            .timeline-item { min-width: 280px; }
+            .timeline-item:nth-child(odd) { transform: translateY(-40px); }
+            .timeline-item:nth-child(even) { transform: translateY(40px); }
+            .timeline-item .role { font-size: 1.2rem; padding: 0.8rem 1.5rem; }
+
+            .footer-card-container { padding: 3rem 1rem 6rem 1rem; }
+            .footer-card { padding: 3rem 2rem; width: 100%; }
+            .footer-card h2 { font-size: 1.8rem; }
+            
+            .modal-content { width: 95%; padding: 2rem; padding-top: 4rem; max-height: 85vh; border-radius: 12px; }
+            .close-btn { top: 1rem; right: 1.5rem; font-size: 2.5rem; }
+            .data-table th, .data-table td { padding: 0.8rem; font-size: 0.85rem; }
+            .glow-oval-tag { padding: 1.5rem 2rem; font-size: 1rem; }
+            .iphone-mockup { width: 180px; height: 360px; }
+            .project-photo { height: 300px; }
+
+            .a4-content img { max-width: 95vw; max-height: 80vh; }
+            .a4-close-btn { top: -2.5rem; right: 0; font-size: 2.5rem; }
+
+            .a-photo { width: 150px; height: 210px; }
+            .aesthetic-overlay.active .a-photo:nth-child(1) { transform: translate(-100px, -150px) scale(0.8) rotate(-18deg); }
+            .aesthetic-overlay.active .a-photo:nth-child(2) { transform: translate(100px, -150px) scale(0.8) rotate(12deg); }
+            .aesthetic-overlay.active .a-photo:nth-child(3) { transform: translate(-100px, 150px) scale(0.8) rotate(15deg); }
+            .aesthetic-overlay.active .a-photo:nth-child(4) { transform: translate(100px, 150px) scale(0.8) rotate(-10deg); }
+            .aesthetic-overlay.active .a-photo:nth-child(5) { transform: translate(0px, 0px) scale(1) rotate(0deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="custom-cursor"></div>
+
+    <div id="intro-screen">
+        <button id="start-btn" class="gem-btn" onclick="beginJourney()">BEGIN THE JOURNEY</button>
+    </div>
+
+    <canvas id="ocean-canvas"></canvas>
+
+    <div class="scattered-overlay" id="scatteredOverlay" onclick="closeImage()"></div>
+    
+    <div class="a4-preview-overlay" id="a4-preview">
+        <div class="a4-content">
+            <span class="a4-close-btn" onclick="toggleA4(false)">&times;</span>
+            <img src="https://picui.ogmua.cn/s1/2026/03/26/69c53576e5cc0.webp" alt="A4 Report">
+        </div>
+    </div>
+
+    <div class="aesthetic-overlay" id="aestheticOverlay" onclick="closeAesthetic()">
+        <img src="https://s3.bmp.ovh/2026/03/18/1Kk58jAG.png" class="a-photo">
+        <img src="https://s3.bmp.ovh/2026/03/18/wSe0A69g.png" class="a-photo">
+        <img src="https://s3.bmp.ovh/2026/03/18/bGawNbXc.png" class="a-photo">
+        <img src="https://s3.bmp.ovh/2026/03/18/cZ47Y6Ce.png" class="a-photo">
+        <img src="https://s3.bmp.ovh/2026/03/18/pYciREIu.jpg" class="a-photo">
+    </div>
+
+    <div id="main-wrapper">
+        <div class="content-layer">
+            
+            <nav>
+                <div class="brand">YuBing Xi</div>
+                <div class="nav-item" data-en="Work" data-cn="工作探索" onclick="document.getElementById('works').scrollIntoView();">工作探索</div>
+                <div class="nav-item" data-en="Ability" data-cn="个人能力" onclick="document.getElementById('skills').scrollIntoView();">个人能力</div>
+                <div class="nav-item" data-en="Journey" data-cn="总体经历" onclick="document.getElementById('experience').scrollIntoView();">总体经历</div>
+            </nav>
+            <button class="lang-toggle" onclick="toggleLanguage()">EN / CN</button>
+
+            <section class="hero" id="hero">
+                <img src="https://s3.bmp.ovh/2026/03/18/L7XjL7Qb.png" class="scattered-img" style="--r:-12deg; top: 15%; left: 22%;" onclick="zoomImage(this)">
+                <img src="https://s3.bmp.ovh/2026/03/18/QTscptcQ.png" class="scattered-img" style="--r:15deg; top: 10%; right: 25%;" onclick="zoomImage(this)" alt="">
+                <img src="https://s3.bmp.ovh/2026/03/18/RACyZ1ng.png" class="scattered-img" style="--r:20deg; bottom: 25%; left: 18%;" onclick="zoomImage(this)">
+                <img src="https://s3.bmp.ovh/2026/03/18/BW6H6ZjN.jpg" class="scattered-img" style="--r:-22deg; bottom: 20%; right: 20%;" onclick="zoomImage(this)">
+                <img src="https://s3.bmp.ovh/2026/03/18/vO4sLC2F.png" class="scattered-img" style="--r:-5deg; top: 40%; left: 10%;" onclick="zoomImage(this)">
+                <img src="https://s3.bmp.ovh/2026/03/18/5m2HR9Bt.png" class="scattered-img" style="--r:10deg; top: 45%; right: 8%;" onclick="zoomImage(this)" alt="">
+
+                <div class="hero-title-wrapper" style="display: flex; flex-direction: column; align-items: center;">
+                    <h1>YUBING XI</h1>
+                </div>
+            </section>
+
+            <section id="works">
+                <div class="section-header"><h2 class="section-title" data-en="WORK EXPLORATION" data-cn="工作探索">工作探索</h2></div>
+                <div class="marquee-container drag-container">
+                    <div class="marquee-track">
+                        <div class="portrait-card" onclick="toggleA4(true)">
+                            <div>
+                                <h3 data-en="Financial Infographic" data-cn="财报一图阅览">财报一图阅览</h3><br>
+                                <p data-en="A comprehensive visual overview of the annual financial report." data-cn="一张大图带你快速纵览年度财务报告核心数据与业务亮点。利用高级视觉逻辑重构枯燥的财务数据。">一张大图带你快速纵览年度财务报告核心数据与业务亮点。利用高级视觉逻辑重构枯燥的财务数据。</p>
+                            </div>
+                            <div class="card-arrow" style="color:var(--accent-purple)">Click to View 🖼️</div>
+                        </div>
+
+                        <div class="portrait-card" onclick="openModal('modal-pr')">
+                            <div>
+                                <h3 data-en="PR Releases" data-cn="公关稿件矩阵">公关稿件矩阵</h3><br>
+                                <p data-en="Includes Financial PR, Announcement Analysis, etc." data-cn="包含《财经新闻稿》、《上市公司公告解读稿》及《投资者沟通简讯》。精准把控对外发声口径。">包含《财经新闻稿》、《上市公司公告解读稿》及《投资者沟通简讯》。精准把控对外发声口径。</p>
+                            </div>
+                            <div class="card-arrow">Read More ↗</div>
+                        </div>
+                        <div class="portrait-card" onclick="openModal('modal-insight')">
+                            <div>
+                                <h3 data-en="Sentiment Monitor" data-cn="舆情监控周报">舆情监控周报</h3><br>
+                                <p data-en="Insight into market capital flows and sentiment fluctuations." data-cn="洞察市场资金流向与情绪波动，输出风险分级处理建议与舆情台账，防范潜在的资本市场危机。">洞察市场资金流向与情绪波动，输出风险分级处理建议与舆情台账，防范潜在的资本市场危机。</p>
+                            </div>
+                            <div class="card-arrow">Read More ↗</div>
+                        </div>
+                        <div class="portrait-card" onclick="openModal('modal-sop')">
+                            <div>
+                                <h3 data-en="Roadshow SOP" data-cn="路演/业绩 SOP">路演/业绩 SOP</h3><br>
+                                <p data-en="Establish rigorous compliance processes and precise control." data-cn="建立严谨的合规流程，将人员、场地物料与危机预案精细化控制，确保投关活动零失误落地。">建立严谨的合规流程，将人员、场地物料与危机预案精细化控制，确保投关活动零失误落地。</p>
+                            </div>
+                            <div class="card-arrow">Read More ↗</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="divider" style="text-align:center; margin-top:2rem; font-size:0.95rem; color:rgba(255,255,255,0.7); padding:0 1rem;"><span data-en="Content is for self-exploration" data-cn="内容均为自我探索，不具有专业代表">以下为基于公开信息的练习样稿，用于展示写作、信息整合与结构化表达能力</span></div>
+            </section>
+
+            <section id="skills">
+                <div class="section-header"><h2 class="section-title" data-en="CORE ABILITIES" data-cn="个人能力">个人能力</h2></div>
+                <div class="marquee-container drag-container">
+                    <div class="marquee-track">
+                        <div class="portrait-card" onclick="openModal('modal-operate')">
+                            <div>
+                                <h3 data-en="Operations" data-cn="运营能力">运营能力</h3><br><p data-en="Manage social media platforms with up to 600K+ exposure." data-cn="统筹公众号、抖音及小红书运营。最高单条内容揽获 60W+ 曝光，具备极强的网感与文案策划力。">统筹公众号、抖音及小红书运营。最高单条内容揽获 60W+ 曝光，具备极强的网感与文案策划力。</p>
+                            </div>
+                            <div class="card-arrow">Discover ↗</div>
+                        </div>
+                        <div class="portrait-card" onclick="openModal('modal-project')">
+                            <div>
+                                <h3 data-en="Project Execution" data-cn="项目策划落地">项目策划落地</h3><br><p data-en="Coordinate large events and private domain live streams." data-cn="统筹大型活动与私域直播，从策划到场控及复盘，确保项目高标准交付，细节把控极致。">统筹大型活动与私域直播，从策划到场控及复盘，确保项目高标准交付，细节把控极致。</p>
+                            </div>
+                            <div class="card-arrow">Discover ↗</div>
+                        </div>
+                        <div class="portrait-card" onclick="scatterAestheticPhotos()">
+                            <div>
+                                <h3 data-en="Aesthetic Vision" data-cn="审美能力">审美能力</h3><br><p data-en="Inject high-level visual logic into information disclosure." data-cn="拒绝枯燥机械排版。在信息披露中注入高级视觉表达，重塑传播质感，让专业数据赏心悦目。">拒绝枯燥机械排版。在信息披露中注入高级视觉表达，重塑传播质感，让专业数据赏心悦目。</p>
+                            </div>
+                            <div class="card-arrow" style="color:var(--accent-purple)">Click to View 💥</div>
+                        </div>
+                        <div class="portrait-card" onclick="openModal('modal-comm')">
+                            <div>
+                                <h3 data-en="Communication" data-cn="沟通能力">沟通能力</h3><br><p data-en="Analyze language intent, locate core needs and take accurate actions." data-cn="善于拆解对方语言含义，洞察情绪背后的本质，精准定位需求并且做出高效反馈的动作。">善于拆解对方语言含义，洞察情绪背后的本质，精准定位需求并且做出高效反馈的动作。</p>
+                            </div>
+                            <div class="card-arrow">Discover ↗</div>
+                        </div>
+                        <div class="portrait-card" onclick="openModal('modal-stress')">
+                            <div>
+                                <h3 data-en="Stress Resistance" data-cn="抗压能力">抗压能力</h3><br><p data-en="High adaptability in intensive environments and multitasking." data-cn="具备极强的高压适应力与情绪调节能力，在多任务并行的快节奏环境中保持冷静、专业的输出。">具备极强的高压适应力与情绪调节能力，在多任务并行的快节奏环境中保持冷静、专业的输出。</p>
+                            </div>
+                            <div class="card-arrow">Discover ↗</div>
+                        </div>
+                        <div class="portrait-card" onclick="openModal('modal-certs')">
+                            <div>
+                                <h3 data-en="Certificates & Awards" data-cn="相关证书与获奖">相关证书与获奖</h3><br><p data-en="FRM Level 2, Junior Accountant, Outstanding Cadre, etc." data-cn="拥有扎实的金融与会计基础。包含FRM二级、初级会计师、校级优秀干部、最佳辩手等认可。">拥有扎实的金融与会计基础。包含FRM二级、初级会计师、校级优秀干部、最佳辩手等认可。</p>
+                            </div>
+                            <div class="card-arrow">Discover ↗</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="experience" style="padding-top: 4rem;">
+                <div class="section-header"><h2 class="section-title" data-en="JOURNEY" data-cn="总体经历">总体经历</h2></div>
+                <div class="timeline-container drag-container" style="height: 600px; display: flex;">
+                    <div class="marquee-track timeline-track">
+                        <script>
+                            const expData = [
+                                { date: '2021.9-2023.5', role: '成小理新媒体中心 策划部部长', img1:'https://s3.bmp.ovh/2026/03/18/ANKvcTRp.png', img2:'https://s3.bmp.ovh/2026/03/18/Zq3iuKoQ.png' },
+                                { date: '2022.6-8', role: '成都理工大学招生办 志愿者' },
+                                { date: '2022.8-10', role: '量子西餐厅 服务员', img1:'https://s3.bmp.ovh/2026/03/18/ynilHVtY.png', img2:'https://s3.bmp.ovh/2026/03/18/SNJxbXds.png' },
+                                { date: '2023.5-8', role: '大运会 志愿者', img1:'https://s3.bmp.ovh/2026/03/18/DZu2CRJm.jpg', img2:'https://s3.bmp.ovh/2026/03/18/bTL3aUaF.jpg' },
+                                { date: '2023.10-2024.9', role: 'CMA协会 CMA校园大使', img1:'https://s3.bmp.ovh/2026/03/18/lKkNc4oV.jpg', img2:'https://s3.bmp.ovh/2026/03/18/GCrNeJ4J.jpg' },
+                                { date: '2024.1-2', role: '网易有道 学业规划师', img1:'https://s3.bmp.ovh/2026/03/18/O7Bn7XAh.png'},
+                                { date: '2024.11-12', role: '光大银行 实习生', img1:'https://s3.bmp.ovh/2026/03/18/u8k1o5xT.png'},
+                                { date: '2025.01-02', role: '华夏视界 制片实习生', img1:'https://s3.bmp.ovh/2026/03/18/Y4yGuEKw.jpg'},
+                                { date: '2025.03-05', role: '众盟科技 导演助理', img1:'https://s3.bmp.ovh/2026/03/18/ZrCk9Ncx.jpg', img2:'https://s3.bmp.ovh/2026/03/18/Y3nD5g9T.png' }
+                            ];
+                            
+                            let htmlStr = '';
+                            expData.forEach(item => {
+                                let imagesHtml = '';
+                                if (item.img1 && !item.img2) {
+                                    imagesHtml = `<img src="${item.img1}" class="pop-img img-single">`;
+                                } else {
+                                    if(item.img1) imagesHtml += `<img src="${item.img1}" class="pop-img img-left">`;
+                                    if(item.img2) imagesHtml += `<img src="${item.img2}" class="pop-img img-right">`;
+                                }
+
+                                htmlStr += `
+                                    <div class="timeline-item">
+                                        <div class="date">${item.date}</div>
+                                        <div class="role">
+                                            <span>${item.role}</span>
+                                            ${imagesHtml}
+                                        </div>
+                                    </div>
+                                `;
+                            });
+                            document.write(htmlStr);
+                        </script>
+                    </div>
+                </div>
+            </section>
+
+            <div class="footer-card-container">
+                <div class="footer-card">
+                    <h2 data-en="Looking forward to joining your team" data-cn="期待成为贵公司的一员">期待成为贵公司的一员</h2>
+                    <p>15390049795 ｜ 2654042710@qq.com</p>
+                </div>
+            </div>
+
+            <section id="falling-text-container"></section>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-pr">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('modal-pr')">&times;</span>
+            <h2 data-en="PR Releases" data-cn="公关稿件矩阵">公关稿件矩阵</h2>
+            <p style="color:#A380E8;">注：以下稿件均以“中际旭创（300308.SZ）”为对象，基于2025年度业绩快报展开创作。</p>
+            <hr style="border:0; border-top:1px solid rgba(255,255,255,0.2); margin:3rem 0;">
+            
+            <h3>1. 财经新闻稿</h3>
+            <p style="font-family:var(--font-modern); font-size:1.8rem; font-weight:800; color:var(--text-main); line-height:1.2; margin-bottom:0.5rem;">中际旭创2025年财报再创新高 净利润同比翻倍增长</p>
+            <p style="font-weight:600; color:var(--accent-purple); font-size:1.1rem; letter-spacing:1px; margin-bottom:2rem;">算力建设助力需求增长 持续为投资者创造长期价值</p>
+            <p>2026年2月28日，中际旭创股份有限公司（300308.SZ）发布2025年财务业绩快报。报告显示公司业绩实现大幅增长，营业收入，净利润均创历史新高。核心业务盈利能力持续走强，巩固行业地位。</p>
+            <p>报告期内，公司实现营业收入382.4亿元，同比增长<span class="highlight-num">60.25%</span>；归属于上市公司股东的净利润为107.99亿元，同比增长<span class="highlight-num">108.81%</span>；扣除非经常性损益后的净利润为107.10亿元，同比增长<span class="highlight-num">111.32%</span>。</p>
+            <p>业绩增长主要得益于全球人工智能算力基础设施建设加速，高速率光模块需求持续走高。硅光占比持续提升，800G出货量进一步提升，1.6T上量时代开启。</p>
+            <p>公司表示，将持续聚焦高速光模块核心业务，紧跟行业发展趋势，不断优化产品方案，提升运营效率，提高市场竞争力，持续为股东和投资者创造长期价值。</p>
+            <p style="color: #BBA5EA; font-size:0.9rem; margin-top:2rem;">风险提示：本公告所载 2025 年度的财务数据仅为初步核算数据，未经会计师事务所审计，与年度报告中披露的最终数据可能存在差异，具体数据以公司正式披露的2025年年度报告为准。请投资者注意投资风险，本稿件不构成任何投资建议。</p>
+
+            <hr style="border:0; border-top:1px dashed rgba(255,255,255,0.2); margin:3rem 0;">
+
+            <h3>2. 上市公司公告解读稿</h3>
+            <p style="font-family:var(--font-modern); font-size:1.8rem; font-weight:800; color:var(--text-main); line-height:1.2; margin-bottom:2rem;">中际旭创2025年度业绩快报解读：净利润率翻倍，量利齐升凸显竞争力</p>
+            <p><strong>核心结论：</strong>2025年2月28日，中际旭创（300308.SZ）发布2025年度业绩快报，报告期内公司营收，净利润均创历史新高，核心源于高速光模块需求持续增长。</p>
+            <p><strong>核心数据解读：</strong><br>
+                1. 营业收入：382.40亿元，同比增长<span class="highlight-num">60.25%</span>。解读：营收实现大幅增长主要得益于全球人工智能算力基础设施加速建设，运营效率持续提高，同时核心业务高速光模块需求持续上升，营业规模持续扩大。<br>
+                2. 归母净利润：107.99亿元，同比增长<span class="highlight-num">108.81%</span>。解读：公司呈现“量利齐升”增长态势，净利润率增长远超营业收入，高毛利产品占比持续提高，源于AI驱动的产品结构升级，企业盈利能力持续增强。<br>
+                3. 扣除非经常性损益净利润：107.10亿元，同比增长<span class="highlight-num">111.32%</span>。解读：扣除非经常性损益净利润增长率略高于归母净利润，剔除偶然因素后，公司业务利润率更加强健，盈利质量高。</p>
+            <p><strong>业务逻辑补充：</strong>光模块作为AI算力集群的核心互联部件，800G/1.6T直接匹配AI传输需求，中际旭创作为全球光模块龙头企业之一，其业绩增长与AI算力行业发展深度绑定。2025年全球AI算力基础设施加速建设，公司凭借技术领先优势和稳定的客户资源，核心产品成功进入全球主流市场，获得境内外头部客户广泛应用，进一步扩大市场份额，带动业绩持续高增长。</p>
+
+            <hr style="border:0; border-top:1px dashed rgba(255,255,255,0.2); margin:3rem 0;">
+
+            <h3>3. 中际旭创投资者沟通简讯</h3>
+            <p style="color:var(--text-muted);">（2026 年 2 月 28 日）</p>
+            <p><strong>一、核心经营动态</strong><br>
+            公司发布 2025 年度业绩快报，实现营业收入 382.40 亿元，同比增长 <span class="highlight-num">60.25%</span>。归属于上市公司股东的净利润 107.99 亿元，同比增长 <span class="highlight-num">108.81%</span>，盈利水平创历史新高。扣除非经常性损益后的净利润 107.10 亿元，同比增长 <span class="highlight-num">111.32%</span>，主营业务增长稳健。</p>
+            <p><strong>二、业绩简要说明</strong><br>
+            本期业绩增长主要得益于全球人工智能算力基础设施建设加速，公司高速率、高毛利产品出货量增长，产品结构持续优化，整体盈利能力稳步提升。</p>
+            <p style="color: #BBA5EA; font-size:0.9rem; margin-top:2rem;">三、风险提示：本简讯内容来自公司 2025 年度业绩快报，相关财务数据为初步核算数据，未经审计，具体以正式年度报告为准。行业竞争、技术迭代、国际政策等因素可能影响公司后续经营。本简讯不构成投资建议。</p>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-insight">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('modal-insight')">&times;</span>
+            <h2 data-en="Sentiment Monitor" data-cn="中际旭创（300308.SZ）舆情周报">中际旭创（300308.SZ）舆情周报</h2>
+            <p><strong>监测日期：</strong>2026.3.6-2026.3.13</p>
+            <p><strong>监测范围：</strong>权威财经媒体（证券日报、人民财讯、证券时报网）、专业财经平台（南方财经网、证券之星）、券商机构研报（国联民生证券）</p>
+            <p><strong>舆情总量：</strong>有效舆情8条（中性4条，正面2条，负面2条）+周期外补充舆情1条（中性）</p>
+            <p><strong>核心结论：</strong>本周舆情以中性舆情为主，正面舆情集中在机构看好，公司经营稳健，负面舆情主要为2次主力资金单日净卖出，无公司基本面负面，整体风险可控，传播趋于平稳，未出现大规模发酵情况。</p>
+            
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <tr><th>监测日期</th><th>舆情标题</th><th>来源</th><th>发布时间</th><th>态度</th><th>风险等级</th><th>处理建议</th></tr>
+                    <tr><td>3.6-3.13</td><td>中际旭创 2025 年业绩快报点评：看好外延新增长曲线</td><td>国联民生证券</td><th>2026.3.6 </td><td style="color:var(--text-main); font-weight: 700;">正</td><td>低</td><td>无需处理</td></tr>
+                    <tr><td>3.6-3.13</td><td>关于特定股东部分股票解除质押及延期购回的公告</td><td>证券日报</td><th>2026.3.6</td><td>中</td><td>低</td><td>无需处理</td></tr>
+                    <tr><td>3.6-3.13</td><td>中际旭创：公司订单饱满 产能利用率充足</td><td>人民财讯</td><th>2026.3.9</td><td style="color:var(--text-main); font-weight: 700;">正</td><td>低</td><td>无需处理</td></tr>
+                    <tr><td>3.6-3.13</td><td>中际旭创成交额超100亿元</td><td>证券时报网</td><th>2026.3.9</td><td>中</td><td>低</td><td>无需处理</td></tr>
+                    <tr><td>3.6-3.13</td><td>主力资金监控：中际旭创净卖出超17亿</td><td>南方财经网</td><th>2026.3.9</td><td style="color:var(--accent-purple); font-weight: 700;">负</td><td>中</td><td style="font-weight:700; color:var(--accent-purple)">持续关注</td></tr>
+                    <tr><td>3.6-3.13</td><td>中际旭创成交额超100亿元</td><td>证券时报网</td><th>2026.3.10</td><td>中</td><td>低</td><td>无需处理</td></tr>
+                    <tr><td>3.6-3.13</td><td>中际旭创发生2笔大宗交易 合计成交1952.47万元</td><td>证券时报网</td><th>2026.3.11</td><td>中</td><td>低</td><td>无需处理</td></tr>
+                    <tr><td>3.6-3.13</td><td>主力资金净卖出12.99亿元</td><td>证券之星</td><th>2026.3.12</td><td style="color:var(--accent-purple); font-weight: 700;">负</td><td>中</td><td style="font-weight:700; color:var(--accent-purple)">持续关注</td></tr>
+                    <tr><td>3.14</td><td>中际旭创披露第四期限制性股票激励计划公告</td><td>证券时报网</td><th>2026.3.14</td><td>中</td><td>低</td><td>无需处理</td></tr>
+                </table>
+            </div>
+
+            <h3>详细分析</h3>
+            <p><strong>1、舆情来源分析：</strong>本周舆情主要来源于权威媒体平台（证券时报网等，共6条），财经平台（共2条），此外券商机构研报（共1条），权威媒体占比约70%，信息来源可信度高。</p>
+            <p><strong>2、舆情态度分析：</strong>
+                正面舆情（2条）：核心围绕机构看好以及经营稳健，传播集中在权威媒体以及财经平台，未出现过度渲染。<br>
+                中性舆情（5条）：核心为市场交易数据（成交额，大宗交易）披露以及公司常规公告，传播量平稳。<br>
+                负面舆情（2条）：主要是单日资金净卖出金额披露，属于市场正常波动，无公司基本面负面信息支撑，未出现扩散趋势。</p>
+            <p><strong>3、舆情风险等级分析：</strong>
+                低风险舆情（7条）：占比78%，主要为公司正常经营，市场反馈或常规交易信息，对公司经营及市场形象无负面影响，无需特殊处理。<br>
+                中风险舆情（2条）：主要为2次单日资金净卖出，属于市场正常波动，可能引发部分投资者担忧，但未出现持续资金流出，暂时需持续关注。<br>
+                高风险舆情（0条）：本周多平台没有出现负面舆论谣言，整体舆情可控。</p>
+            <p><strong>4、舆情传播趋势分析：</strong>时间分布均匀，未爆发。热度稳定，均停留在自身发布平台，未出现扩散情况。</p>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-sop">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('modal-sop')">&times;</span>
+            <h2 data-en="Roadshow SOP" data-cn="上市业绩说明会 / 路演 SOP">上市业绩说明会 / 路演 SOP</h2>
+            <p style="color:var(--text-main); font-weight:700; margin-bottom: 2rem; font-size:1.1rem; letter-spacing:2px;">项目落地三要素：场地，人，内容物料</p>
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <tr><th>名称</th><th>时期</th><th>具体做法</th><th>内容分类</th></tr>
+                    <tr><td>项目立项</td><td>筹备期</td><td>拟定《上市业绩说明会/路演说明表》提交上级审批，说明表全面包含5W1H</td><td>材料</td></tr>
+                    <tr><td>立项审批</td><td>筹备期</td><td>上级审批，确定核心方向</td><td>流程</td></tr>
+                    <tr><td>交易所报备</td><td>筹备期</td><td>提前5个交易日提交《上市公司投资者关系活动备案表》，完成官方平台报备</td><td>材料</td></tr>
+                    <tr><td>人员分配</td><td>筹备期</td><td>分配沟通人员，场地平台负责人，物料准备人员，总协调人员</td><td>流程</td></tr>
+                    <tr><td>场地确认</td><td>筹备期</td><td>1.线上直播平台选择+技术服务商选择+签署协议 2.线下场地选择+沟通+签署</td><td>场地</td></tr>
+                    <tr><td>嘉宾确认</td><td>筹备期</td><td>初步沟通确认嘉宾及负责内容，发送“邀请函”明确彩排与发言事项</td><td>人员</td></tr>
+                    <tr><td>物料准备</td><td>筹备期</td><td>草拟路演流程表、主持人稿、PPT、问答口径库及物料牌</td><td>材料</td></tr>
+                    <tr><td>确认物料合规</td><td>筹备期</td><td>确认最终流程表，经内部/法务审核后确认文稿并保留备份</td><td>材料</td></tr>
+                    <tr><td>嘉宾沟通</td><td>筹备期</td><td>沟通当日流程内容，提醒彩排时间与当日着装要求</td><td>流程</td></tr>
+                    <tr><td>平台方确认</td><td>筹备期</td><td>再次确认彩排时间以及活动时间，确认技术支持到位</td><td>流程</td></tr>
+                    <tr><td>彩排</td><td>筹备期</td><td>1.流程彩排预知风险 2.技术彩排确认无卡顿，建立备用推流链接</td><td>流程</td></tr>
+                    <tr><td>活动最后准备</td><td>筹备期</td><td>提前一小时确保所有人员到齐，物料完整，无技术问题及应急准备到位</td><td>流程</td></tr>
+                    <tr><td>开场发言</td><td>执行期</td><td>前20-30分钟：主持人开场，嘉宾按序发言，注意直播画面与声音清晰</td><td>流程</td></tr>
+                    <tr><td>投资者问询</td><td>执行期</td><td>40-60分钟：即时收集过滤敏感问题，传递给嘉宾，提醒保持口径，实时记录</td><td>流程</td></tr>
+                    <tr><td>总结致谢</td><td>执行期</td><td>主持人总结核心内容，嘉宾致谢，结束直播，保留直播回放</td><td>流程</td></tr>
+                    <tr><td>紧急预案</td><td>执行期</td><td>断网预案、流程超时预案、嘉宾口误预案、违规敏感问题拦截预案</td><td>材料</td></tr>
+                    <tr><td>复盘总结</td><td>复盘期</td><td>当晚/次日开复盘会，梳理问题；整理合规/材料/影像资料并归档</td><td>流程</td></tr>
+                    <tr><td>舆情监测</td><td>复盘期</td><td>在不同平台监测舆论并分析态度风险，输出《业绩说明会舆情监测报告》</td><td>材料</td></tr>
+                    <tr><td>完成复盘报告</td><td>复盘期</td><td>汇总活动情况，数据复盘，指出不足，提出后续优化处理建议</td><td>材料</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="modal-operate">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('modal-operate')">&times;</span><h2>运营能力展现</h2>
+            <div class="iphone-scroll">
+                <div class="iphone-mockup" style="background-image: url('https://s3.bmp.ovh/2026/03/18/vtDtPOMl.png')"></div>
+                <div class="iphone-mockup" style="background-image: url('https://s3.bmp.ovh/2026/03/18/Tu3sDwYw.png')"></div>
+                <div class="iphone-mockup" style="background-image: url('https://s3.bmp.ovh/2026/03/18/wlNxmS7K.jpg')"></div>
+            </div>
+            <div class="glow-oval-tag">
+                <span style="color:var(--accent-purple); font-size:1.3rem; font-weight:800;">【公众号】</span><br><br>管理成都理工大学本科招生公众号参与策划统筹制作发表文章<span class="highlight-num">17篇+</span>，最高阅读量<span class="highlight-num">6500+</span>。
+            </div>
+            <div class="glow-oval-tag">
+                <span style="color:var(--accent-purple); font-size:1.3rem; font-weight:800;">【抖音】</span><br><br>管理成都理工大学本科招生官方抖音，管理期间发布抖音<span class="highlight-num">25+</span>，原创统筹剪辑抖音<span class="highlight-num">20+</span>，最高阅览量<span class="highlight-num">60W+</span>，最高点赞量超<span class="highlight-num">6000+</span>，平均点赞量<span class="highlight-num">1600+</span>。
+            </div>
+            <div class="glow-oval-tag">
+                <span style="color:var(--accent-purple); font-size:1.3rem; font-weight:800;">【小红书 - CMA】</span><br><br>作为CMA校园大使在小红书发布相关推文，更新有关CMA证书的最新消息及会计行业的前沿知识，单篇平均浏览量<span class="highlight-num">2500+</span>，平均互动（点赞/收藏）<span class="highlight-num">25+</span>，收藏量<span class="highlight-num">10+</span>。
+            </div>
+            <div class="glow-oval-tag">
+                <span style="color:var(--accent-purple); font-size:1.3rem; font-weight:800;">【小红书 - 个人账号】</span><br><br>以观察社会为主要内容，平均点赞量<span class="highlight-num">7900+</span>，最高浏览量<span class="highlight-num">33w+</span>。
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="modal-project">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('modal-project')">&times;</span><h2>项目策划及落地能力</h2>
+            <div class="iphone-scroll" style="align-items: center;">
+                <img src="https://s3.bmp.ovh/2026/03/18/Zq3iuKoQ.png" class="project-photo" alt="项目策划图片">
+                <img src="https://s3.bmp.ovh/2026/03/18/A0LCWkxQ.jpg" class="project-photo" alt="项目落地图片">
+            </div>
+            <div class="glow-oval-tag">
+                <span style="color:var(--accent-purple); font-size:1.3rem; font-weight:800;">【CMA宣讲会项目】</span><br><br>主动对接商学院教师及校方机构，独立策划并组织CMA宣讲会，协调场地、宣传与流程安排。宣讲会有效参与人数<span class="highlight-num">50+</span>，整体传播覆盖约<span class="highlight-num">2000+</span>人次，提升校园内对CMA证书认知度。
+            </div>
+            <div class="glow-oval-tag">
+                <span style="color:var(--accent-purple); font-size:1.3rem; font-weight:800;">【私域直播项目】</span><br><br>参与并负责私域直播项目全流程执行，撰写并优化直播脚本，累计跟进<span class="highlight-num">12+</span>项物料制作与验收；现场担任场控助理，解答互动，在<span class="highlight-num">120分钟</span>直播中协助主播平稳应对，并参与数据复盘统计评论峰值。
+            </div>
+            <div class="glow-oval-tag">
+                <span style="color:var(--accent-purple); font-size:1.3rem; font-weight:800;">【组织大型活动】</span><br><br>组织并参与换届大会、元旦晚会、综合素质拓展等活动。在世界大运会期间，接待<span class="highlight-num">100+</span>名媒体工作者，<span class="highlight-num">0差错</span>完成<span class="highlight-num">20+</span>场次赛事成绩单分发。
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-comm"><div class="modal-content" style="max-width: 800px; text-align: center;"><span class="close-btn" onclick="closeModal('modal-comm')">&times;</span><h2>沟通能力</h2><div class="glow-oval-tag" style="margin-top: 4rem; padding: 4rem;">善于拆解对方语言含义，拆解本质，<br>定位需求并且做出相关动作。</div></div></div>
+    
+    <div class="modal-overlay" id="modal-stress">
+        <div class="modal-content" style="max-width: 900px; text-align: center;">
+            <span class="close-btn" onclick="closeModal('modal-stress')">&times;</span><h2>抗压能力展现</h2>
+            <div class="glow-oval-tag" style="margin-top: 3rem;">
+                <h4 style="color:var(--accent-purple); font-size:1.4rem; margin-bottom:1rem; font-weight:800;">【高强度外呼触达】</h4>
+                在密集实训与实习中，日均外呼量高达<span class="highlight-num">6-8小时</span>，<br>累计触达大规模客户群体，日均接待客户<span class="highlight-num">20+</span>人次。<br>在高压环境下始终保持专业、热情的服务态度。
+            </div>
+            <div class="glow-oval-tag">
+                <h4 style="color:var(--accent-purple); font-size:1.4rem; margin-bottom:1rem; font-weight:800;">【快节奏环境适应】</h4>
+                具备极强的抗挫折力与情绪调节能力。<br>曾在多任务并行的快节奏环境中（如世界大运会<span class="highlight-num">0差错</span>交付、大型宣讲会统筹）保持专业与稳健输出。
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-certs">
+        <div class="modal-content" style="max-width: 900px; text-align: center;">
+            <span class="close-btn" onclick="closeModal('modal-certs')">&times;</span><h2>相关证书与获奖</h2>
+            <div style="display: flex; flex-wrap: wrap; gap: 2rem; justify-content: center; margin-top: 4rem;">
+                <div class="glow-oval-tag" style="margin: 0; padding: 1.5rem 3rem;">校级优秀干部</div>
+                <div class="glow-oval-tag" style="margin: 0; padding: 1.5rem 3rem;">最佳辩手</div>
+                <div class="glow-oval-tag" style="margin: 0; padding: 1.5rem 3rem;">校级奖学金</div>
+                <div class="glow-oval-tag" style="margin: 0; padding: 1.5rem 3rem;">英语四六级</div>
+                <div class="glow-oval-tag" style="margin: 0; padding: 1.5rem 3rem;">普通话二级甲等</div>
+                <div class="glow-oval-tag" style="margin: 0; padding: 1.5rem 3rem; color: #fff; border-color: var(--accent-purple); background: rgba(255, 107, 255, 0.25);">FRM二级通过</div>
+                <div class="glow-oval-tag" style="margin: 0; padding: 1.5rem 3rem; color: #fff; border-color: var(--accent-purple); background: rgba(255, 107, 255, 0.25);">初级会计师资格证</div>
+                <div class="glow-oval-tag" style="margin: 0; padding: 1.5rem 3rem;">C1驾照</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= 全局核心游标逻辑：彻底解决延迟 =================
+        const cursor = document.getElementById('custom-cursor');
+        let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            cursor.style.transform = `translate(${mouseX - 15}px, ${mouseY - 15}px)`;
+        });
+
+        // ================= 语言、弹窗与交互逻辑 =================
+        let isEnglish = false;
+        function toggleLanguage() {
+            isEnglish = !isEnglish;
+            document.querySelectorAll('[data-en]').forEach(el => {
+                if(el.innerHTML.includes('<') && el.innerHTML.includes('>')){
+                    el.innerHTML = isEnglish ? el.getAttribute('data-en') : el.getAttribute('data-cn');
+                } else {
+                    el.innerText = isEnglish ? el.getAttribute('data-en') : el.getAttribute('data-cn');
+                }
+            });
+        }
+
+        window.openModal = function(id) { document.getElementById(id).classList.add('active'); }
+        window.closeModal = function(id) { document.getElementById(id).classList.remove('active'); }
+        
+        window.toggleA4 = function(show) {
+            const a4 = document.getElementById('a4-preview');
+            if(show) a4.classList.add('active');
+            else a4.classList.remove('active');
+        }
+
+        // 统一处理点击背景遮罩关闭弹窗的逻辑
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal-overlay')) {
+                event.target.classList.remove('active');
+            }
+            if (event.target.classList.contains('a4-preview-overlay')) {
+                event.target.classList.remove('active');
+            }
+        }
+
+        let currentZoomedImg = null;
+        window.zoomImage = function(img) {
+            if(!img.getAttribute('src')) return;
+            if(currentZoomedImg) currentZoomedImg.classList.remove('zoomed');
+            img.classList.add('zoomed');
+            currentZoomedImg = img;
+            document.getElementById('scatteredOverlay').classList.add('active');
+        }
+        window.closeImage = function() {
+            if(currentZoomedImg) {
+                currentZoomedImg.classList.remove('zoomed');
+                currentZoomedImg = null;
+            }
+            document.getElementById('scatteredOverlay').classList.remove('active');
+        }
+
+        window.scatterAestheticPhotos = function() { document.getElementById('aestheticOverlay').classList.add('active'); }
+        window.closeAesthetic = function() { document.getElementById('aestheticOverlay').classList.remove('active'); }
+
+        // ================= 开启旅程 (入场动画) =================
+        let isJourneyStarted = false;
+        function beginJourney() {
+            if(isJourneyStarted) return;
+            isJourneyStarted = true;
+            const intro = document.getElementById('intro-screen');
+            const main = document.getElementById('main-wrapper');
+            intro.style.opacity = '0';
+            intro.style.pointerEvents = 'none';
+            setTimeout(() => {
+                intro.style.display = 'none';
+                main.classList.add('active');
+            }, 1800);
+        }
+
+        window.addEventListener('load', function() {
+            // --- 修复无缝滚动 & 移动端 Touch 触摸拖拽 ---
+            document.querySelectorAll('.drag-container').forEach(container => {
+                const track = container.querySelector('.marquee-track');
+                if(!track) return;
+                track.innerHTML += track.innerHTML;
+                let isDown = false, startX, scrollLeft, exactScrollLeft = 0;
+                let isHovered = false, dragged = false;
+                let speed = container.parentElement.id === 'skills' ? -0.8 : 0.8;
+                container.addEventListener('mousedown', (e) => { isDown = true; dragged = false; startX = e.pageX - container.offsetLeft; scrollLeft = container.scrollLeft; exactScrollLeft = container.scrollLeft; });
+                container.addEventListener('mouseleave', () => { isDown = false; isHovered = false; });
+                container.addEventListener('mouseenter', () => { isHovered = true; });
+                window.addEventListener('mouseup', () => { isDown = false; });
+                container.addEventListener('mousemove', (e) => { if (!isDown) return; e.preventDefault(); const walk = (e.pageX - container.offsetLeft - startX) * 1.5; if (Math.abs(walk) > 5) dragged = true; container.scrollLeft = scrollLeft - walk; exactScrollLeft = container.scrollLeft; });
+                container.addEventListener('touchstart', (e) => { isDown = true; dragged = false; startX = e.touches[0].pageX - container.offsetLeft; scrollLeft = container.scrollLeft; exactScrollLeft = container.scrollLeft; }, {passive: true});
+                container.addEventListener('touchmove', (e) => { if (!isDown) return; const walk = (e.touches[0].pageX - container.offsetLeft - startX) * 1.5; if (Math.abs(walk) > 5) dragged = true; container.scrollLeft = scrollLeft - walk; exactScrollLeft = container.scrollLeft; }, {passive: true});
+                container.addEventListener('touchend', () => { isDown = false; isHovered = false; });
+                container.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); } }, true);
+                function autoScroll() { if (!isHovered && !isDown) { exactScrollLeft += speed; if (speed > 0 && exactScrollLeft >= track.scrollWidth / 2) exactScrollLeft = 0; else if (speed < 0 && exactScrollLeft <= 0) exactScrollLeft = track.scrollWidth / 2; container.scrollLeft = exactScrollLeft; } requestAnimationFrame(autoScroll); }
+                autoScroll();
+            });
+
+            // ================= 海洋生物与粒子管线 (强化版：捕食与逃逸) =================
+            const canvas = document.getElementById('ocean-canvas');
+            const ctx = canvas.getContext('2d', { alpha: true });
+            let w = canvas.width = window.innerWidth;
+            let h = canvas.height = window.innerHeight;
+
+            let playerFish = { x: w/2, y: h/2, angle: 0 };
+            let particles = [];
+            let boids = [];
+            
+            const boidCount = window.innerWidth > 768 ? 50 : 30; 
+            for(let i = 0; i < boidCount; i++) {
+                let rand = Math.random();
+                let bType = 'fish'; let bSize = Math.random() * 3 + 2; let bSpeed = Math.random() * 1.5 + 0.5;
+                let bColor = Math.random() > 0.5 ? 'rgba(200, 240, 255, 0.6)' : 'rgba(220, 180, 255, 0.6)';
+                if(rand < 0.15) { bType = 'shark'; bSize = Math.random() * 4 + 5; bSpeed = Math.random() * 1 + 1; bColor = 'rgba(150, 180, 220, 0.8)';}
+                else if(rand < 0.30) { bType = 'jellyfish'; bSize = Math.random() * 5 + 4; bSpeed = Math.random() * 0.5 + 0.2; bColor = 'rgba(255, 200, 255, 0.6)';}
+                else if(rand < 0.45) { bType = 'octopus'; bSize = Math.random() * 4 + 3; bSpeed = Math.random() * 0.8 + 0.3; bColor = 'rgba(200, 150, 220, 0.6)';}
+                else if(rand < 0.60) { bType = 'starfish'; bSize = Math.random() * 3 + 3; bSpeed = Math.random() * 0.3 + 0.1; bColor = 'rgba(255, 220, 150, 0.5)';}
+
+                boids.push({
+                    x: Math.random() * w, y: Math.random() * h,
+                    vx: (Math.random() - 0.5) * bSpeed, vy: (Math.random() - 0.5) * bSpeed,
+                    size: bSize, type: bType, color: bColor, speedLimit: bSpeed, originalSpeed: bSpeed
+                });
+            }
+
+            window.addEventListener('resize', () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; });
+
+            function drawCreature(ctx, x, y, angle, size, type, color, isPlayer) {
+                ctx.save(); ctx.translate(x, y);
+                if(type === 'jellyfish') ctx.rotate(Math.sin(Date.now()*0.002 + x*0.01) * 0.2 - Math.PI/2); 
+                else if(type === 'starfish') ctx.rotate(Date.now()*0.0005 + angle); else ctx.rotate(angle); 
+                ctx.beginPath();
+                if(type === 'fish' || isPlayer) { ctx.moveTo(size*2, 0); ctx.quadraticCurveTo(size, size, -size, size*0.5); ctx.lineTo(-size*1.8, size); ctx.lineTo(-size*1.3, 0); ctx.lineTo(-size*1.8, -size); ctx.quadraticCurveTo(size, -size, size*2, 0); } 
+                else if (type === 'shark') { ctx.moveTo(size*3, 0); ctx.quadraticCurveTo(size, size*1.2, -size*2, size*0.5); ctx.lineTo(-size*3, size); ctx.lineTo(-size*2.2, 0); ctx.lineTo(-size*3, -size); ctx.lineTo(-size*0.5, -size*0.5); ctx.lineTo(0, -size*2); ctx.lineTo(size, -size*0.8); ctx.quadraticCurveTo(size*2, -size*0.8, size*3, 0); }
+                else if (type === 'jellyfish') { ctx.arc(0, 0, size, Math.PI, 0); ctx.moveTo(-size*0.7, 0); ctx.quadraticCurveTo(-size, size*1.5, -size*0.5, size*3); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-size*0.3, size*1.5, size*0.2, size*3); ctx.moveTo(size*0.7, 0); ctx.quadraticCurveTo(size, size*1.5, size*0.5, size*3); ctx.lineWidth = 1.5; ctx.strokeStyle = color; ctx.stroke();}
+                else if (type === 'octopus') { ctx.arc(size, 0, size, 0, Math.PI*2); ctx.moveTo(0, size*0.5); ctx.quadraticCurveTo(-size*1.5, size*1.5, -size*2, size); ctx.moveTo(-size*0.2, 0); ctx.quadraticCurveTo(-size*2, 0, -size*2.5, -size*0.5); ctx.moveTo(0, -size*0.5); ctx.quadraticCurveTo(-size*1.5, -size*1.5, -size*2, -size); ctx.lineWidth = 2; ctx.strokeStyle = color; ctx.stroke();}
+                else if (type === 'starfish') { for(let i=0; i<5; i++){ ctx.lineTo(Math.cos((18+i*72)/180*Math.PI)*size*1.5, -Math.sin((18+i*72)/180*Math.PI)*size*1.5); ctx.lineTo(Math.cos((54+i*72)/180*Math.PI)*size*0.6, -Math.sin((54+i*72)/180*Math.PI)*size*0.6); } ctx.closePath();}
+                if(isPlayer) { ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = '#FF6BFF'; ctx.shadowBlur = 20; ctx.fill(); } else { ctx.fillStyle = color; ctx.shadowBlur = 10; ctx.shadowColor = color; ctx.fill(); } ctx.restore();
+            }
+
+            function renderOcean() {
+                ctx.clearRect(0, 0, w, h);
+                let targetX = mouseX; let targetY = mouseY;
+                if (!isJourneyStarted) { targetX = w / 2; targetY = h / 2; }
+
+                let dx = targetX - playerFish.x; let dy = targetY - playerFish.y;
+                let distToMouse = Math.sqrt(dx*dx + dy*dy);
+                playerFish.x += dx * 0.25; playerFish.y += dy * 0.25;
+                if(distToMouse > 2) playerFish.angle = Math.atan2(dy, dx);
+
+                if (distToMouse > 5 || !isJourneyStarted) {
+                    let amount = !isJourneyStarted ? 2 : Math.min(Math.floor(distToMouse / 5), 10);
+                    for(let i=0; i<amount; i++) { particles.push({ x: playerFish.x - Math.cos(playerFish.angle) * 15 + (Math.random()-0.5)*10, y: playerFish.y - Math.sin(playerFish.angle) * 15 + (Math.random()-0.5)*10, vx: -Math.cos(playerFish.angle) * (Math.random()*2) + (Math.random()-0.5), vy: -Math.sin(playerFish.angle) * (Math.random()*2) + (Math.random()-0.5), life: 1.0, decay: Math.random() * 0.02 + 0.01, size: Math.random() * 3 + 1.5, hue: 280 + Math.random() * 60 }); }
+                }
+                ctx.globalCompositeOperation = 'lighter';
+                for(let i = particles.length - 1; i >= 0; i--) { let p = particles[i]; p.x += p.vx; p.y += p.vy; p.life -= p.decay; if(p.life <= 0) { particles.splice(i, 1); continue; } ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fillStyle = `hsla(${p.hue}, 100%, 75%, ${p.life})`; ctx.fill(); }
+                ctx.globalCompositeOperation = 'source-over';
+
+                // --- 核心升级：复杂的捕食者与猎物行为逻辑 ---
+                boids.forEach((b, index) => {
+                    if (!isJourneyStarted) {
+                        let centerX = w / 2; let centerY = h / 2;
+                        // --- 猎物行为 (非鲨鱼) ---
+                        if (b.type !== 'shark') {
+                            let fleeing = false;
+                            // 1. 检测附近的鲨鱼
+                            boids.forEach(predator => {
+                                if (predator.type === 'shark') {
+                                    let dx = b.x - predator.x; let dy = b.y - predator.y;
+                                    let dist = Math.sqrt(dx*dx + dy*dy);
+                                    if (dist < 200) { // 逃跑半径
+                                        b.vx += (dx / dist) * 0.8; // 强烈的逃跑力
+                                        b.vy += (dy / dist) * 0.8;
+                                        fleeing = true;
+                                        b.speedLimit = b.originalSpeed * 2.5; // 逃跑时加速
+                                    }
+                                }
+                            });
+                            // 2. 如果没有逃跑，则被中心的宝石吸引，形成漩涡
+                            if (!fleeing) {
+                                b.speedLimit = b.originalSpeed; // 恢复正常速度
+                                let centerDx = centerX - b.x; let centerDy = centerY - b.y;
+                                let centerDist = Math.sqrt(centerDx*centerDx + centerDy*centerDy);
+                                if (centerDist > 120) { b.vx += (centerDx / centerDist) * 0.03; b.vy += (centerDy / centerDist) * 0.03; } 
+                                else { b.vx += -centerDy * 0.015; b.vy += centerDx * 0.015; } // 靠近圆心时切向游动
+                            }
+                        }
+                        // --- 捕食者行为 (鲨鱼) ---
+                        else if (b.type === 'shark') {
+                            // 1. 寻找最近的猎物
+                            let closestPrey = null; let minDist = 9999;
+                            boids.forEach(prey => {
+                                if (prey.type === 'fish' || prey.type === 'jellyfish') {
+                                     let dx = prey.x - b.x; let dy = prey.y - b.y;
+                                     let dist = Math.sqrt(dx*dx + dy*dy);
+                                     if(dist < minDist && dist < 400) { minDist = dist; closestPrey = prey; }
+                                }
+                            });
+                            // 2. 捕食或游荡
+                            if (closestPrey && Math.random() > 0.98) { // 有几率发起冲锋
+                                let chaseDx = closestPrey.x - b.x; let chaseDy = closestPrey.y - b.y;
+                                b.vx += (chaseDx / minDist) * 0.4; // 冲锋力
+                                b.vy += (chaseDy / minDist) * 0.4;
+                                b.speedLimit = b.originalSpeed * 2.2; // 捕食加速
+                            } else {
+                                b.speedLimit = b.originalSpeed;
+                                b.vx += (Math.random() - 0.5) * 0.1; b.vy += (Math.random() - 0.5) * 0.1; // 缓慢游荡
+                            }
+                        }
+                    } else {
+                        // --- 旅程开始后的行为 (躲避鼠标) ---
+                        b.vx += (Math.random() - 0.5) * 0.1; b.vy += (Math.random() - 0.5) * 0.1;
+                        if(b.type === 'starfish') { b.vx *= 0.5; b.vy *= 0.5; }
+                        let evadeDx = b.x - playerFish.x; let evadeDy = b.y - playerFish.y;
+                        let evadeDist = Math.sqrt(evadeDx*evadeDx + evadeDy*evadeDy);
+                        let fearRadius = b.type === 'shark' ? 80 : (b.type === 'starfish' ? 40 : 180);
+                        if(evadeDist < fearRadius) { b.vx += (evadeDx / evadeDist) * 1.5; b.vy += (evadeDy / evadeDist) * 1.5; }
+                    }
+
+                    // 物理更新
+                    let speed = Math.sqrt(b.vx*b.vx + b.vy*b.vy);
+                    if(speed > b.speedLimit) { b.vx = (b.vx/speed)*b.speedLimit; b.vy = (b.vy/speed)*b.speedLimit; }
+                    b.x += b.vx; b.y += b.vy;
+                    if(b.x < -50) b.x = w + 50; if(b.x > w + 50) b.x = -50; if(b.y < -50) b.y = h + 50; if(b.y > h + 50) b.y = -50;
+                    let bAngle = Math.atan2(b.vy, b.vx);
+                    drawCreature(ctx, b.x, b.y, bAngle, b.size, b.type, b.color, false);
+                });
+
+                if (window.innerWidth > 768) drawCreature(ctx, playerFish.x, playerFish.y, playerFish.angle, 8, 'fish', '#fff', true);
+                requestAnimationFrame(renderOcean);
+            }
+            renderOcean();
+
+            // ================= Matter.js (保持不变) =================
+            if(typeof Matter !== 'undefined') {
+                const fallContainer = document.getElementById('falling-text-container');
+                const textString = "利润表，会计，财务报表，投资者关系，财经公关，舆情监控，上市公司的化妆师，路演，文字撰写，舆论敏感度，毛利率，IPO，证监会，交易所，损失，ROI，资本市场";
+                const wordsArray = textString.split('，');
+                const Engine = Matter.Engine, Runner = Matter.Runner, Bodies = Matter.Bodies, World = Matter.World;
+                const engine = Engine.create(); engine.world.gravity.y = 0.8;
+                const cw = fallContainer.clientWidth || window.innerWidth; const ch = fallContainer.clientHeight || 500; 
+                const wallOptions = { isStatic: true, render: { visible: false } };
+                const ground = Bodies.rectangle(cw/2, ch + 25, cw * 2, 50, wallOptions); const leftWall = Bodies.rectangle(-25, ch/2, 50, ch * 3, wallOptions); const rightWall = Bodies.rectangle(cw + 25, ch/2, 50, ch * 3, wallOptions);
+                World.add(engine.world, [ground, leftWall, rightWall]);
+                const wordBodies = [];
+                wordsArray.forEach((word) => {
+                    const span = document.createElement('div'); span.classList.add('falling-word'); span.innerText = word; fallContainer.appendChild(span);
+                    const width = span.offsetWidth || 100, height = span.offsetHeight || 40; const startX = 50 + Math.random() * (cw - 100); const startY = -50 - (Math.random() * 150); 
+                    const body = Bodies.rectangle(startX, startY, width, height, { restitution: 0.6, friction: 0.1, isStatic: true, render: { visible: false } });
+                    World.add(engine.world, body); wordBodies.push({ body: body, elem: span, width: width, height: height });
+                });
+                const runner = Runner.create(); Runner.run(runner, engine);
+                let hasFallen = false;
+                const triggerFall = () => {
+                    if(hasFallen || !isJourneyStarted) return; 
+                    const rect = fallContainer.getBoundingClientRect();
+                    if(rect.top < window.innerHeight * 0.9) { hasFallen = true; wordBodies.forEach((wb, i) => { setTimeout(() => { wb.elem.style.opacity = '1'; Matter.Body.setStatic(wb.body, false); Matter.Body.setVelocity(wb.body, { x: (Math.random() - 0.5) * 6, y: 2 }); Matter.Body.setAngularVelocity(wb.body, (Math.random()-0.5)*0.2); }, i * 80); }); window.removeEventListener('scroll', triggerFall); }
+                };
+                window.addEventListener('scroll', triggerFall);
+                function updateMatterDOM() { wordBodies.forEach(wb => { const pos = wb.body.position, angle = wb.body.angle; wb.elem.style.transform = `translate(${pos.x - wb.width/2}px, ${pos.y - wb.height/2}px) rotate(${angle}rad)`; }); requestAnimationFrame(updateMatterDOM); }
+                updateMatterDOM();
+            }
+        });
+    </script>
+</body>
+</html>
